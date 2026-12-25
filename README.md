@@ -4,9 +4,9 @@ Roomly permet aux clients de choisir une salle et un créneau, de déposer un ju
 
 ## Démarrage rapide avec XAMPP et MySQL
 
-**Démarrer MySQL dans le panneau XAMPP avant de lancer `composer setup`.** Sur une installation XAMPP standard, cette commande crée automatiquement la base **`roomly`**, ses tables et quatre salles d’exemple. Aucune création manuelle dans phpMyAdmin ni import SQL à prévoir.
+Sous Windows, **`composer setup` démarre MySQL si nécessaire** sur une installation XAMPP standard, même lorsque le panneau est fermé. La commande crée la base **`roomly`** si elle manque, applique les migrations et ajoute quatre salles d’exemple si le catalogue est vide. Aucune création manuelle dans phpMyAdmin ni import SQL à prévoir.
 
-1. Accepter l’invitation au dépôt privé. Installer Git, XAMPP avec PHP 8.2 ou plus récent et Composer 2.
+1. Installer Git, XAMPP avec PHP 8.2 ou plus récent et Composer 2.
 2. Vérifier avec `php -m` que PHP dispose de `pdo_mysql`, `curl`, `fileinfo`, `mbstring` et `zlib`. Les tests utilisent aussi `pdo_sqlite` et `sqlite3`.
 3. Ouvrir un terminal dans le dossier qui accueillera le projet. Si MySQL utilise un autre port ou un mot de passe, suivre la section « Personnaliser la connexion » après le clonage.
 
@@ -19,7 +19,7 @@ php artisan serve
 
 Ouvrir [Roomly en local](http://127.0.0.1:8000/client). La racine du site redirige vers le catalogue. Pour voir la base dans [phpMyAdmin](http://localhost/phpmyadmin), démarrer également Apache dans XAMPP puis sélectionner **roomly**.
 
-La commande `composer setup` installe les dépendances et les polices TCPDF, copie `.env.example` si `.env` est absent et génère une clé si nécessaire. Elle utilise la base configurée si elle existe, applique les migrations en attente et ajoute les salles d’exemple uniquement si le catalogue est vide. Une relance conserve la clé, les comptes, les salles et les réservations existants. Chaque ordinateur utilise sa propre base locale.
+La commande `composer setup` installe les dépendances et les polices TCPDF, copie `.env.example` si `.env` est absent et génère une clé si nécessaire. Une relance conserve la clé, les comptes, les salles et les réservations existants. Chaque ordinateur utilise sa propre base locale.
 
 Une connexion Internet est nécessaire au premier lancement, notamment pour les polices. Le CSS et le JavaScript sont servis directement depuis `public/`.
 
@@ -57,7 +57,15 @@ DB_USERNAME=root
 DB_PASSWORD=
 ```
 
-Lancer `composer setup`, puis `php artisan serve`. Si une configuration est en cache, lancer d’abord `php artisan config:clear`. Si MySQL était arrêté pendant l’installation, le démarrer et relancer `composer setup`.
+Lancer `composer setup`, puis `php artisan serve`. Si une configuration est en cache, lancer d’abord `php artisan config:clear`.
+
+### Démarrage automatique de XAMPP sous Windows
+
+Roomly essaie d’abord la connexion configurée. En cas de serveur local injoignable, la commande d’installation utilise PowerShell pour lancer uniquement MySQL en arrière-plan, sur l’adresse locale. Le port de la section `[mysqld]` de `mysql/bin/my.ini` doit correspondre à `DB_PORT`. Un refus d’accès ou une base manquante ne déclenche pas de deuxième serveur.
+
+Pour une installation ailleurs que dans `C:\xampp`, définir par exemple `XAMPP_PATH="D:/Outils/xampp"` dans `.env`. Pour gérer MySQL manuellement ou via un service Windows, définir `XAMPP_AUTO_START=false`. Sur macOS ou Linux, démarrer MySQL avant l’installation.
+
+MySQL reste actif après la commande. Pour l’arrêter, utiliser **Stop** dans le panneau XAMPP. Après un redémarrage du PC, utiliser `php artisan roomly:setup` puis `php artisan serve` pour relancer le projet sans réinstaller les dépendances.
 
 ### Ancienne installation SQLite
 
@@ -120,7 +128,7 @@ Pour un essai manuel, créer une demande future avec des données fictives, la c
 
 - **PowerShell ne trouve pas PHP** — ajouter temporairement XAMPP au chemin avec `$env:Path = "C:\xampp\php;$env:Path"`, puis vérifier `php -v` et `php --ini`.
 - **Pilote SQL manquant** — vérifier les extensions actives avec `php -m` et modifier le fichier indiqué par `php --ini`.
-- **Connexion MySQL impossible** — démarrer MySQL dans XAMPP, puis vérifier que `DB_PORT` correspond au port affiché dans le panneau.
+- **Connexion MySQL impossible** — vérifier `XAMPP_PATH` et `DB_PORT`. Si PowerShell est indisponible ou que le démarrage automatique échoue, démarrer MySQL dans le panneau XAMPP puis relancer `composer setup`.
 - **Accès refusé** — vérifier les identifiants et les droits MySQL dans `.env`, puis relancer `composer setup`.
 - **Police PDF introuvable** — lancer `composer fonts` depuis la racine avec un accès Internet.
 - **Configuration obsolète** — lancer `php artisan config:clear` et `php artisan view:clear`.

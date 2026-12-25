@@ -19,6 +19,11 @@ return [
 
     'default' => env('DB_CONNECTION', 'sqlite'),
 
+    'xampp' => [
+        'auto_start' => env('XAMPP_AUTO_START', true),
+        'path' => env('XAMPP_PATH', 'C:/xampp'),
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Database Connections

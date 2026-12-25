@@ -2,6 +2,7 @@
 
 use App\Models\Salle;
 use App\Models\User;
+use App\Services\XamppMysql;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 
@@ -28,7 +29,7 @@ Artisan::command('roomly:setup', function () {
         }
         try {
             // Une base existante doit fonctionner même sans droit CREATE DATABASE.
-            $base->getPdo();
+            XamppMysql::connecter($base, fn (string $texte) => $this->line($texte));
         } catch (PDOException $e) {
             $code = (int) ($e->errorInfo[1] ?? $e->getCode());
             if ($code !== 1049) {
