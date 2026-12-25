@@ -8,7 +8,7 @@ use Symfony\Component\Process\Process;
 
 final class XamppMysql
 {
-    /** Réservé à roomly:setup en environnement local. */
+    /** Connexion partagée par roomly:setup et serve en environnement local. */
     public static function connecter(Connection $base, callable $message): void
     {
         try {
@@ -56,8 +56,12 @@ final class XamppMysql
 
     public static function demarragePossible(array $config, int $erreur): bool
     {
-        return in_array($erreur, [2002, 2003], true)
-            && in_array($config['host'] ?? null, ['127.0.0.1', 'localhost'], true)
+        return in_array($erreur, [2002, 2003], true) && self::connexionLocale($config);
+    }
+
+    public static function connexionLocale(array $config): bool
+    {
+        return in_array($config['host'] ?? null, ['127.0.0.1', 'localhost'], true)
             && empty($config['unix_socket']);
     }
 

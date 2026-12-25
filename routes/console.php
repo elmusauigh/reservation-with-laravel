@@ -3,8 +3,40 @@
 use App\Models\Salle;
 use App\Models\User;
 use App\Services\XamppMysql;
+use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
+
+// Ne lancer ni migration ni seeder au démarrage du serveur de développement.
+Event::listen(CommandStarting::class, function (CommandStarting $event) {
+    if ($event->command !== 'serve' || !app()->environment('local')
+        || PHP_OS_FAMILY !== 'Windows' || !config('database.xampp.auto_start')
+        || !in_array(config('database.default'), ['mysql', 'mariadb'], true)) {
+        return;
+    }
+
+    $base = DB::connection();
+    if (!XamppMysql::connexionLocale($base->getConfig())) {
+        return;
+    }
+
+    try {
+        XamppMysql::connecter($base, fn (string $texte) => $event->output->writeln($texte));
+    } catch (PDOException $e) {
+        $message = match ((int) ($e->errorInfo[1] ?? $e->getCode())) {
+            1049 => 'Base introuvable. Lancez composer setup avant la première utilisation.',
+            1044, 1045 => 'Accès MySQL refusé. Vérifiez les identifiants et les droits dans .env.',
+            default => extension_loaded('pdo_mysql')
+                ? 'MySQL indisponible. Vérifiez XAMPP et le port configuré dans .env.'
+                : 'Activez pdo_mysql dans le php.ini utilisé par le terminal.',
+        };
+        $event->output->writeln("<comment>{$message}</comment>");
+    } finally {
+        // Le serveur HTTP ouvre ses propres connexions dans un processus distinct.
+        $base->disconnect();
+    }
+});
 
 Artisan::command('roomly:setup', function () {
     if (!app()->environment('local')) {

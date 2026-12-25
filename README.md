@@ -23,6 +23,16 @@ La commande `composer setup` installe les dépendances et les polices TCPDF, cop
 
 Une connexion Internet est nécessaire au premier lancement, notamment pour les polices. Le CSS et le JavaScript sont servis directement depuis `public/`.
 
+### Relancer le projet après l’installation
+
+Sous Windows avec XAMPP, même après un redémarrage du PC, ouvrir le terminal dans le dossier du projet et lancer la commande suivante.
+
+```sh
+php artisan serve
+```
+
+Si MySQL est arrêté, Roomly le démarre avant le serveur Laravel. Si MySQL fonctionne déjà, Roomly le réutilise. Cette commande ne crée pas la base, ne lance aucune migration et n’ajoute aucune salle.
+
 ### Créer les comptes
 
 1. S’inscrire sur [la page d’inscription](http://127.0.0.1:8000/inscription). Chaque nouveau compte est client.
@@ -61,11 +71,11 @@ Lancer `composer setup`, puis `php artisan serve`. Si une configuration est en c
 
 ### Démarrage automatique de XAMPP sous Windows
 
-Roomly essaie d’abord la connexion configurée. En cas de serveur local injoignable, la commande d’installation utilise PowerShell pour lancer uniquement MySQL en arrière-plan, sur l’adresse locale. Le port de la section `[mysqld]` de `mysql/bin/my.ini` doit correspondre à `DB_PORT`. Un refus d’accès ou une base manquante ne déclenche pas de deuxième serveur.
+En environnement local sous Windows, `composer setup` et `php artisan serve` essaient d’abord la connexion configurée. Si le serveur local est injoignable, Roomly utilise PowerShell pour lancer uniquement MySQL en arrière-plan, sur l’adresse locale. Le port de la section `[mysqld]` de `mysql/bin/my.ini` doit correspondre à `DB_PORT`. Un refus d’accès ou une base manquante ne déclenche pas de deuxième serveur.
 
 Pour une installation ailleurs que dans `C:\xampp`, définir par exemple `XAMPP_PATH="D:/Outils/xampp"` dans `.env`. Pour gérer MySQL manuellement ou via un service Windows, définir `XAMPP_AUTO_START=false`. Sur macOS ou Linux, démarrer MySQL avant l’installation.
 
-MySQL reste actif après la commande. Pour l’arrêter, utiliser **Stop** dans le panneau XAMPP. Après un redémarrage du PC, utiliser `php artisan roomly:setup` puis `php artisan serve` pour relancer le projet sans réinstaller les dépendances.
+Utiliser `Ctrl+C` pour arrêter le serveur Laravel. MySQL reste actif. Pour l’arrêter également, utiliser **Stop** dans le panneau XAMPP.
 
 ### Ancienne installation SQLite
 
@@ -128,7 +138,7 @@ Pour un essai manuel, créer une demande future avec des données fictives, la c
 
 - **PowerShell ne trouve pas PHP** — ajouter temporairement XAMPP au chemin avec `$env:Path = "C:\xampp\php;$env:Path"`, puis vérifier `php -v` et `php --ini`.
 - **Pilote SQL manquant** — vérifier les extensions actives avec `php -m` et modifier le fichier indiqué par `php --ini`.
-- **Connexion MySQL impossible** — vérifier `XAMPP_PATH` et `DB_PORT`. Si PowerShell est indisponible ou que le démarrage automatique échoue, démarrer MySQL dans le panneau XAMPP puis relancer `composer setup`.
+- **Connexion MySQL impossible** — vérifier `XAMPP_PATH` et `DB_PORT`. Si le démarrage automatique échoue, démarrer MySQL dans le panneau XAMPP. Si le serveur Laravel est déjà lancé, actualiser la page. Si la base manque, lancer `composer setup`.
 - **Accès refusé** — vérifier les identifiants et les droits MySQL dans `.env`, puis relancer `composer setup`.
 - **Police PDF introuvable** — lancer `composer fonts` depuis la racine avec un accès Internet.
 - **Configuration obsolète** — lancer `php artisan config:clear` et `php artisan view:clear`.
