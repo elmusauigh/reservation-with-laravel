@@ -3,6 +3,7 @@
 use App\Models\Salle;
 use App\Models\User;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 
 Artisan::command('roomly:setup', function () {
     if (!app()->environment('local')) {
@@ -12,7 +13,50 @@ Artisan::command('roomly:setup', function () {
     if (!config('app.key') && $this->call('key:generate') !== 0) {
         return 1;
     }
-    if (config('database.default') === 'sqlite') {
+    $connexion = config('database.default');
+    if (in_array($connexion, ['mysql', 'mariadb'], true)) {
+        if (!extension_loaded('pdo_mysql')) {
+            $this->error('Activez pdo_mysql dans le php.ini utilisé par le terminal (php --ini).');
+            return 1;
+        }
+
+        $base = DB::connection();
+        $nom = $base->getDatabaseName();
+        if (!is_string($nom) || trim($nom) === '') {
+            $this->error('Renseignez DB_DATABASE dans .env, par exemple roomly.');
+            return 1;
+        }
+        try {
+            // Une base existante doit fonctionner même sans droit CREATE DATABASE.
+            $base->getPdo();
+        } catch (PDOException $e) {
+            $code = (int) ($e->errorInfo[1] ?? $e->getCode());
+            if ($code !== 1049) {
+                $this->error(in_array($code, [1044, 1045], true)
+                    ? 'Accès MySQL refusé. Vérifiez DB_USERNAME, DB_PASSWORD et les droits du compte.'
+                    : 'Connexion MySQL impossible. Démarrez MySQL dans XAMPP et vérifiez DB_HOST et DB_PORT.');
+                return 1;
+            }
+
+            // Erreur 1049 : se connecter au même serveur sans sélectionner de base.
+            $serveur = DB::build(array_replace($base->getConfig(), [
+                'name' => 'roomly_setup', 'database' => '', 'url' => null,
+            ]));
+            try {
+                $serveur->getSchemaBuilder()->createDatabase($nom);
+                $this->info("Base MySQL « {$nom} » créée.");
+            } catch (PDOException $creation) {
+                // Une autre installation a pu créer la base entre les deux appels.
+                if ((int) ($creation->errorInfo[1] ?? $creation->getCode()) !== 1007) {
+                    $this->error("Impossible de créer « {$nom} ». Vérifiez le nom et le droit CREATE du compte MySQL.");
+                    return 1;
+                }
+            } finally {
+                DB::purge('roomly_setup');
+            }
+            DB::purge($connexion);
+        }
+    } elseif ($connexion === 'sqlite') {
         $fichier = config('database.connections.sqlite.database');
         if ($fichier !== ':memory:' && !is_file($fichier) && !touch($fichier)) {
             $this->error('Impossible de créer la base SQLite.');

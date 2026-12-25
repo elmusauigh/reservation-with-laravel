@@ -2,9 +2,13 @@
 
 Roomly permet aux clients de choisir une salle et un créneau, de déposer un justificatif et de suivre leur demande. Le propriétaire gère les salles, les disponibilités, les décisions et les revenus depuis un tableau de bord. L’interface est en français, les heures suivent le fuseau `Africa/Casablanca` et les prix sont en dirhams marocains (MAD).
 
-## Démarrage rapide
+## Démarrage rapide avec XAMPP et MySQL
 
-Une invitation au dépôt privé est nécessaire pour le cloner. Installer Git, PHP 8.2 ou plus récent et Composer 2. Activer les extensions PHP habituelles de Laravel ainsi que `curl`, `fileinfo`, `mbstring`, `pdo_sqlite`, `sqlite3` et `zlib`. Pour MySQL, activer aussi `pdo_mysql`. Les tests utilisent SQLite même si l’application utilise MySQL.
+**Démarrer MySQL dans le panneau XAMPP avant de lancer `composer setup`.** Sur une installation XAMPP standard, cette commande crée automatiquement la base **`roomly`**, ses tables et quatre salles d’exemple. Aucune création manuelle dans phpMyAdmin ni import SQL à prévoir.
+
+1. Accepter l’invitation au dépôt privé. Installer Git, XAMPP avec PHP 8.2 ou plus récent et Composer 2.
+2. Vérifier avec `php -m` que PHP dispose de `pdo_mysql`, `curl`, `fileinfo`, `mbstring` et `zlib`. Les tests utilisent aussi `pdo_sqlite` et `sqlite3`.
+3. Ouvrir un terminal dans le dossier qui accueillera le projet. Si MySQL utilise un autre port ou un mot de passe, suivre la section « Personnaliser la connexion » après le clonage.
 
 ```sh
 git clone https://github.com/elmusauigh/reservation-with-laravel.git
@@ -13,9 +17,11 @@ composer setup
 php artisan serve
 ```
 
-Ouvrir [Roomly en local](http://127.0.0.1:8000/client). La racine du site redirige vers le catalogue.
+Ouvrir [Roomly en local](http://127.0.0.1:8000/client). La racine du site redirige vers le catalogue. Pour voir la base dans [phpMyAdmin](http://localhost/phpmyadmin), démarrer également Apache dans XAMPP puis sélectionner **roomly**.
 
-La commande `composer setup` installe les dépendances de `composer.lock` et les polices de TCPDF, copie `.env.example` si nécessaire, crée la clé si elle est absente et prépare la base. Par défaut, les données sont dans `database/database.sqlite`. Quatre salles d’exemple sont ajoutées si le catalogue est vide. Une connexion Internet est nécessaire au premier lancement, notamment pour les polices. Le CSS et le JavaScript sont servis directement depuis `public/`.
+La commande `composer setup` installe les dépendances et les polices TCPDF, copie `.env.example` si `.env` est absent et génère une clé si nécessaire. Elle utilise la base configurée si elle existe, applique les migrations en attente et ajoute les salles d’exemple uniquement si le catalogue est vide. Une relance conserve la clé, les comptes, les salles et les réservations existants. Chaque ordinateur utilise sa propre base locale.
+
+Une connexion Internet est nécessaire au premier lancement, notamment pour les polices. Le CSS et le JavaScript sont servis directement depuis `public/`.
 
 ### Créer les comptes
 
@@ -30,32 +36,34 @@ php artisan roomly:owner proprietaire@example.com
 
 Aucun compte, mot de passe partagé, justificatif réel ou fichier de base de données n’est livré.
 
-## Variante MySQL ou MariaDB avec XAMPP
+## Personnaliser la connexion
 
-Démarrer MySQL dans XAMPP. Dans phpMyAdmin, préparer une base vide dédiée. Par exemple, pour un nouveau projet local
+### MySQL ou MariaDB
 
-```sql
-CREATE DATABASE roomly_demo CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-```
-
-Avant le premier `composer setup`, copier `.env.example` dans `.env` si le fichier n’existe pas. Dans PowerShell
+Le modèle fourni correspond à XAMPP sur `127.0.0.1:3306`, avec le compte local `root` sans mot de passe. Si vos paramètres diffèrent, créer le fichier `.env` dans PowerShell avant la première installation.
 
 ```powershell
 if (!(Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
-Remplacer la configuration SQLite par les valeurs de votre serveur local. Adapter le nom d’utilisateur et le mot de passe.
+Adapter les valeurs suivantes dans `.env` uniquement. Ne jamais publier ce fichier. Le compte doit disposer du droit de créer la base si elle manque et de gérer les tables pour les migrations.
 
 ```dotenv
 DB_CONNECTION=mysql
 DB_HOST=127.0.0.1
 DB_PORT=3306
-DB_DATABASE=roomly_demo
+DB_DATABASE=roomly
 DB_USERNAME=root
 DB_PASSWORD=
 ```
 
-Lancer `composer setup` puis `php artisan serve`. Si le fichier de configuration est déjà en cache, lancer `php artisan config:clear` avant la préparation de la base.
+Lancer `composer setup`, puis `php artisan serve`. Si une configuration est en cache, lancer d’abord `php artisan config:clear`. Si MySQL était arrêté pendant l’installation, le démarrer et relancer `composer setup`.
+
+### Ancienne installation SQLite
+
+Un `.env` existant est conservé. Pour passer à MySQL, remplacer le bloc de connexion SQLite par les six lignes ci-dessus puis relancer `composer setup`. Les données de l’ancien fichier SQLite ne sont pas transférées automatiquement.
+
+Pour continuer à utiliser SQLite, garder `DB_CONNECTION=sqlite` et retirer la ligne `DB_DATABASE` du fichier `.env` afin d’utiliser `database/database.sqlite`.
 
 **Installation Roomly existante** — conserver le fichier `.env` et sa clé, faire une sauvegarde puis utiliser `composer install` et `php artisan migrate`. La migration initiale reconnaît les sept tables historiques de Roomly. Ne jamais utiliser `migrate:fresh`, `migrate:refresh` ou `db:wipe` sur une base contenant des données à conserver.
 
@@ -112,6 +120,8 @@ Pour un essai manuel, créer une demande future avec des données fictives, la c
 
 - **PowerShell ne trouve pas PHP** — ajouter temporairement XAMPP au chemin avec `$env:Path = "C:\xampp\php;$env:Path"`, puis vérifier `php -v` et `php --ini`.
 - **Pilote SQL manquant** — vérifier les extensions actives avec `php -m` et modifier le fichier indiqué par `php --ini`.
+- **Connexion MySQL impossible** — démarrer MySQL dans XAMPP, puis vérifier que `DB_PORT` correspond au port affiché dans le panneau.
+- **Accès refusé** — vérifier les identifiants et les droits MySQL dans `.env`, puis relancer `composer setup`.
 - **Police PDF introuvable** — lancer `composer fonts` depuis la racine avec un accès Internet.
 - **Configuration obsolète** — lancer `php artisan config:clear` et `php artisan view:clear`.
 
